@@ -1,4 +1,5 @@
 import { fp } from "@tscircuit/footprinter"
+import type { AnyCircuitElement, PcbSmtPad } from "circuit-json"
 
 export interface SmtPadRect {
   x: number
@@ -19,29 +20,31 @@ export interface SmtPadRect {
  * Polygon pads (a SOT-89 tab, say) are skipped: they are not lead feet.
  */
 export const getSmtPadRects = (footprint: string): SmtPadRect[] => {
-  const elements = fp.string(footprint).circuitJson() as Array<{
-    type: string
-    shape?: string
-    x?: number
-    y?: number
-    width?: number
-    height?: number
-    port_hints?: string[]
-  }>
+  const elements: AnyCircuitElement[] = fp.string(footprint).circuitJson()
 
   return elements
     .filter(
-      (element) =>
+      (
+        element,
+      ): element is Extract<PcbSmtPad, { shape: "rect" | "rotated_rect" }> =>
         element.type === "pcb_smtpad" &&
-        element.shape === "rect" &&
+        (element.shape === "rect" || element.shape === "rotated_rect") &&
         Number.isFinite(element.x) &&
         Number.isFinite(element.y),
     )
-    .map((element) => ({
-      x: element.x as number,
-      y: element.y as number,
-      width: element.width ?? 0.4,
-      height: element.height ?? 0.4,
-      pin: element.port_hints?.[0],
-    }))
+    .map((pad) => {
+      const radians =
+        pad.shape === "rotated_rect" && Number.isFinite(pad.ccw_rotation)
+          ? (pad.ccw_rotation * Math.PI) / 180
+          : 0
+      const absCos = Math.abs(Math.cos(radians))
+      const absSin = Math.abs(Math.sin(radians))
+      return {
+        x: pad.x,
+        y: pad.y,
+        width: pad.width * absCos + pad.height * absSin,
+        height: pad.width * absSin + pad.height * absCos,
+        pin: pad.port_hints?.[0],
+      }
+    })
 }
