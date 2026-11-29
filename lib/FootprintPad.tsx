@@ -1,14 +1,15 @@
-import { componentMaterials } from "./materials"
 import type { PcbSmtPad } from "circuit-json"
 import {
   Colorize,
   Cuboid,
   Cylinder,
   ExtrudeLinear,
+  Hull,
   Polygon,
   Rotate,
   Translate,
 } from "jscad-fiber"
+import { componentMaterials } from "./materials"
 
 const PAD_THICKNESS = 0.01
 
@@ -17,6 +18,7 @@ export const FootprintPad = ({
   isPin1,
 }: { pad: PcbSmtPad; isPin1?: boolean }) => {
   const color: [number, number, number] = isPin1 ? [0, 255, 0] : [255, 0, 0]
+  const padShape: string = pad.shape
 
   if (pad.shape === "rect" || pad.shape === "rotated_rect") {
     return (
@@ -49,6 +51,44 @@ export const FootprintPad = ({
     )
   }
 
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
+    const maxRadius = Math.min(pad.width, pad.height) / 2
+    const radius = Math.min(Math.max(pad.radius ?? maxRadius, 0), maxRadius)
+    const offsetX = pad.width / 2 - radius
+    const offsetY = pad.height / 2 - radius
+    const rotationRadians =
+      pad.shape === "rotated_pill" ? (pad.ccw_rotation * Math.PI) / 180 : 0
+    const xs = offsetX > 0 ? [-offsetX, offsetX] : [0]
+    const ys = offsetY > 0 ? [-offsetY, offsetY] : [0]
+    const centers = xs.flatMap((cx) =>
+      ys.map((cy): [number, number, number] => [cx, cy, 0]),
+    )
+    return (
+      <Colorize color={color} material={componentMaterials.copper}>
+        <Translate offset={[pad.x, pad.y, -0.005]}>
+          <Rotate angles={[0, 0, rotationRadians]}>
+            {radius <= 0 ? (
+              <Cuboid size={[pad.width, pad.height, PAD_THICKNESS]} />
+            ) : centers.length === 1 ? (
+              <Cylinder radius={radius} height={PAD_THICKNESS} />
+            ) : (
+              <Hull>
+                {centers.map(([cx, cy]) => (
+                  <Cylinder
+                    key={`${cx}:${cy}`}
+                    radius={radius}
+                    height={PAD_THICKNESS}
+                    center={[cx, cy, 0]}
+                  />
+                ))}
+              </Hull>
+            )}
+          </Rotate>
+        </Translate>
+      </Colorize>
+    )
+  }
+
   // A polygon pad is how footprinter describes a tab — SOT-89's, for one. It
   // used to throw, which meant a footprint could not be rendered WITH ITS PADS
   // at all, and the failure named the shape rather than the footprint.
@@ -68,5 +108,5 @@ export const FootprintPad = ({
     )
   }
 
-  throw new Error("Shape not supported: " + pad.shape)
+  throw new Error("Shape not supported: " + padShape)
 }
