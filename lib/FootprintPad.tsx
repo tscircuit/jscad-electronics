@@ -1,16 +1,70 @@
-import { componentMaterials } from "./materials"
 import type { PcbSmtPad } from "circuit-json"
 import {
   Colorize,
   Cuboid,
   Cylinder,
   ExtrudeLinear,
+  Hull,
   Polygon,
   Rotate,
   Translate,
 } from "jscad-fiber"
+import { componentMaterials } from "./materials"
 
 const PAD_THICKNESS = 0.01
+const EPSILON = 1e-9
+
+const renderPillGeometry = (
+  width: number,
+  height: number,
+  rawRadius?: number,
+) => {
+  const halfWidth = width / 2
+  const halfHeight = height / 2
+  const radius = Math.max(
+    0,
+    Math.min(
+      typeof rawRadius === "number" && Number.isFinite(rawRadius)
+        ? rawRadius
+        : Math.min(halfWidth, halfHeight),
+      halfWidth,
+      halfHeight,
+    ),
+  )
+  const dx = halfWidth - radius
+  const dy = halfHeight - radius
+
+  if (radius <= EPSILON) {
+    return <Cuboid size={[width, height, PAD_THICKNESS]} />
+  }
+  if (dx <= EPSILON && dy <= EPSILON) {
+    return <Cylinder radius={radius} height={PAD_THICKNESS} />
+  }
+  if (dy <= EPSILON) {
+    return (
+      <Hull>
+        <Cylinder radius={radius} height={PAD_THICKNESS} center={[-dx, 0, 0]} />
+        <Cylinder radius={radius} height={PAD_THICKNESS} center={[dx, 0, 0]} />
+      </Hull>
+    )
+  }
+  if (dx <= EPSILON) {
+    return (
+      <Hull>
+        <Cylinder radius={radius} height={PAD_THICKNESS} center={[0, -dy, 0]} />
+        <Cylinder radius={radius} height={PAD_THICKNESS} center={[0, dy, 0]} />
+      </Hull>
+    )
+  }
+  return (
+    <Hull>
+      <Cylinder radius={radius} height={PAD_THICKNESS} center={[-dx, -dy, 0]} />
+      <Cylinder radius={radius} height={PAD_THICKNESS} center={[dx, -dy, 0]} />
+      <Cylinder radius={radius} height={PAD_THICKNESS} center={[dx, dy, 0]} />
+      <Cylinder radius={radius} height={PAD_THICKNESS} center={[-dx, dy, 0]} />
+    </Hull>
+  )
+}
 
 export const FootprintPad = ({
   pad,
@@ -32,6 +86,22 @@ export const FootprintPad = ({
             ]}
           >
             <Cuboid size={[pad.width, pad.height, PAD_THICKNESS]} />
+          </Rotate>
+        </Translate>
+      </Colorize>
+    )
+  }
+
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
+    const angle =
+      pad.shape === "rotated_pill"
+        ? ((pad.ccw_rotation ?? 0) * Math.PI) / 180
+        : 0
+    return (
+      <Colorize color={color} material={componentMaterials.copper}>
+        <Translate offset={[pad.x, pad.y, -0.005]}>
+          <Rotate angles={[0, 0, angle]}>
+            {renderPillGeometry(pad.width, pad.height, pad.radius)}
           </Rotate>
         </Translate>
       </Colorize>
@@ -68,5 +138,5 @@ export const FootprintPad = ({
     )
   }
 
-  throw new Error("Shape not supported: " + pad.shape)
+  throw new Error("Shape not supported: " + (pad as { shape?: string }).shape)
 }
