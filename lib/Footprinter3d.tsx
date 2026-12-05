@@ -80,6 +80,10 @@ import { Led2835 } from "./Led2835"
 import { RJ45 } from "./RJ45"
 import { DPAK } from "./DPAK"
 import { ElectrolyticCapacitor } from "./ElectrolyticCapacitor"
+import {
+  SmdElectrolyticCapacitor,
+  getSmdElectrolyticCapacitorFromLandPattern,
+} from "./SmdElectrolyticCapacitor"
 import { Potentiometer } from "./Potentiometer"
 import { SmdPushButton } from "./SmdPushButton"
 import { SmdSlideSwitch } from "./SmdSlideSwitch"
@@ -397,9 +401,25 @@ export const Footprinter3d = ({ footprint }: { footprint: string }) => {
         case "2512":
           return <A2512 color="#856c4d" />
       }
-      // No EIA size to look up: the pads are the only description of the part,
-      // so fall through to the parametric chip below. Without this `break` the
-      // case ran on into `sot235` and a capacitor rendered as a transistor.
+      // No EIA size to look up: the pads are the only description of the part.
+      // Pads that run ALONG the part are an aluminium can's, not a chip's, and
+      // the parametric chip below would draw it as a 1mm sliver between them.
+      if (
+        fpJson.p !== undefined &&
+        fpJson.pw !== undefined &&
+        fpJson.ph !== undefined
+      ) {
+        const can = getSmdElectrolyticCapacitorFromLandPattern({
+          padPitch: dim(fpJson.p, Number.NaN),
+          padWidth: dim(fpJson.pw, Number.NaN),
+          padHeight: dim(fpJson.ph, Number.NaN),
+          height: fpJson.h === undefined ? undefined : dim(fpJson.h, 0),
+        })
+        if (can) return <SmdElectrolyticCapacitor {...can} />
+      }
+      // Otherwise fall through to the parametric chip below. Without this
+      // `break` the case ran on into `sot235` and a capacitor rendered as a
+      // transistor.
       break
     }
     case "sot23":
