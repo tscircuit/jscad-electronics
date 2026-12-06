@@ -428,6 +428,24 @@ export const Footprinter3d = ({ footprint }: { footprint: string }) => {
           return <SOT233P color={color} />
         case 5:
           return <SOT235 />
+        default: {
+          const pads = getSmtPadRects(normalizedFootprint)
+          if (pads.length === 0) break
+          const pitch = dim(fpJson.p, 0.95)
+          const padWidth = dim(fpJson.pw, 0.6)
+          const pinsPerSide = Math.ceil(fpJson.num_pins / 2)
+          return (
+            <GullWingBody
+              pads={pads}
+              bodyWidth={dim(fpJson.w, 1.6)}
+              bodyLength={Math.max(
+                2.9,
+                (pinsPerSide - 1) * pitch + padWidth + 0.4,
+              )}
+              bodyHeight={1.3}
+            />
+          )
+        }
       }
       break
     case "sot25":
