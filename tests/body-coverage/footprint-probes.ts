@@ -83,8 +83,6 @@ export const MISSING_BODIES: Record<string, string> = {
   lcc: "no 3D model yet",
   m2host:
     "footprinter reports NO dimensions for it (`{fn:'m2host'}`), so the socket has to be modelled from the M.2 spec rather than derived from the footprint",
-  usba: "USB-A receptacle body is not implemented",
-  usbmicro: "Micro-B receptacle body is not implemented",
 }
 
 /** The probe string to feed footprinter for a registered name. */
@@ -144,7 +142,9 @@ export const NOMINAL_HEIGHT_MM: Record<string, number> = {
   to263: 4.9,
   to92l: 6,
   to92s: 6,
+  usba: 5.72,
   usbcmidmount: 3.2,
+  usbmicro: 2.45,
   vson: 1,
   wson: 1,
 }
