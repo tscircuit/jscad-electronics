@@ -97,6 +97,7 @@ const measureBodyOutline = (
  */
 const PACKAGES_WITHOUT_AN_OUTLINE = [
   "bga",
+  "lcc",
   "lga",
   "mlp",
   "quad",
