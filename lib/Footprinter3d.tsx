@@ -85,7 +85,9 @@ import { SmdPushButton } from "./SmdPushButton"
 import { SmdSlideSwitch } from "./SmdSlideSwitch"
 import { SOT563 } from "./SOT-563"
 import { BGA } from "./BGA"
+import { UsbA } from "./UsbA"
 import { UsbCMidmount } from "./UsbCMidmount"
+import { UsbMicro } from "./UsbMicro"
 import { SOT143 } from "./SOT143"
 
 /**
@@ -460,8 +462,12 @@ export const Footprinter3d = ({ footprint }: { footprint: string }) => {
       return <SOT457 />
     case "smdslideswitch":
       return <SmdSlideSwitch footprint={normalizedFootprint} />
+    case "usba":
+      return <UsbA footprint={normalizedFootprint} />
     case "usbcmidmount":
       return <UsbCMidmount footprint={normalizedFootprint} />
+    case "usbmicro":
+      return <UsbMicro footprint={normalizedFootprint} />
     case "sot143":
       return <SOT143 footprint={normalizedFootprint} />
     case "sot223":
