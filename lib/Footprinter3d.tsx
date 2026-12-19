@@ -428,6 +428,34 @@ export const Footprinter3d = ({ footprint }: { footprint: string }) => {
           return <SOT233P color={color} />
         case 5:
           return <SOT235 />
+        case 6:
+        case 8: {
+          // SOT-23-6 and SOT-23-8 share the 1.60 x 2.90 x 1.30 mm SOT-23 body
+          // (KiCad SOT-23-6 / SOT-23-8 F.Fab outlines). When a larger pin count
+          // or pitch (such as footprinter's default 0.95 mm sot23_8) pushes the
+          // outer pads past 2.90 mm, extend the body length so every lead stays
+          // embedded in the moulded package.
+          const pads = getSmtPadRects(normalizedFootprint)
+          const bodyWidth = dim(fpJson.w, 1.6)
+          const minPadY = Math.min(
+            ...pads.map((pad) => pad.y - (pad.height ?? 0.6) / 2),
+          )
+          const maxPadY = Math.max(
+            ...pads.map((pad) => pad.y + (pad.height ?? 0.6) / 2),
+          )
+          const padOuterSpanY = Number.isFinite(maxPadY - minPadY)
+            ? maxPadY - minPadY
+            : 0
+          const bodyLength = Math.max(2.9, padOuterSpanY + 0.3)
+          return (
+            <GullWingBody
+              pads={pads}
+              bodyWidth={bodyWidth}
+              bodyLength={bodyLength}
+              bodyHeight={1.3}
+            />
+          )
+        }
       }
       break
     case "sot25":
