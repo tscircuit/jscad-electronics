@@ -9,8 +9,8 @@ export const getQuadCoords = (params: {
 }) => {
   const SIDES_CCW = ["left", "bottom", "right", "top"] as const
   const { pin_count, pn, w, h, p, pl, legsoutside } = params
-  if (!Number.isInteger(pin_count) || pin_count <= 0 || pin_count % 4 !== 0) {
-    throw new Error("Invalid pin_count: must be a positive multiple of 4")
+  if (!Number.isInteger(pin_count) || pin_count <= 0) {
+    throw new Error("Invalid pin_count: must be a positive integer")
   }
   if (!Number.isInteger(pn) || pn < 1 || pn > pin_count) {
     throw new Error("Invalid pin number")

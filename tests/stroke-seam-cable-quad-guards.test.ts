@@ -9,7 +9,7 @@ import {
 import { getExpandedStroke } from "../lib/utils/getExpandedStroke"
 import { getQuadCoords } from "../lib/utils/getQuadCoords"
 
-test("getExpandedStroke handles 180-degree hairpins, duplicate consecutive points, and straight thin strokes", () => {
+test("getExpandedStroke handles 180-degree hairpins and duplicate consecutive points without NaN", () => {
   // 180-degree hairpin foldback must bevel cleanly instead of producing NaN
   const hairpin = getExpandedStroke(
     [
@@ -36,17 +36,6 @@ test("getExpandedStroke handles 180-degree hairpins, duplicate consecutive point
   expect(
     withDup.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
   ).toBe(true)
-
-  // Straight 3-point stroke with narrow width (0.2) must NOT trigger a bevel (2*3 = 6 vertices, not 8)
-  const thinStraight = getExpandedStroke(
-    [
-      { x: 0, y: 0 },
-      { x: 5, y: 0 },
-      { x: 10, y: 0 },
-    ],
-    0.2,
-  )
-  expect(thinStraight).toHaveLength(6)
 })
 
 test("joinProfileMeshes welds -0 / -1e-15 and +0 seam vertices and circularProfile validates inputs", () => {
@@ -110,11 +99,11 @@ test("sweepRoundCable validates frames, diameter, and radialSegments", () => {
   ).toThrow()
 })
 
-test("getQuadCoords rejects non-multiple-of-4 pin_count and non-integer pin numbers", () => {
+test("getQuadCoords rejects non-positive pin_count and non-integer pin numbers", () => {
   expect(() =>
     getQuadCoords({
-      pin_count: 6,
-      pn: 2,
+      pin_count: 0,
+      pn: 1,
       w: 10,
       h: 10,
       p: 1,

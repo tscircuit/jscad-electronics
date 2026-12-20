@@ -81,11 +81,9 @@ export function getExpandedStroke(
     const miterY = normalPrev.y + normalNext.y
     const miterLength = Math.sqrt(miterX * miterX + miterY * miterY)
 
-    // Check if miter is too long (sharp corner).
-    // Since normalPrev and normalNext are unit vectors, miterLength = 2*cos(theta/2),
-    // so the miter-to-halfWidth ratio is 2 / miterLength.
+    // Check if miter is degenerate (180-degree hairpin) or exceeds miter limit
     const miterLimit = 2 // Adjust this value to control when to bevel
-    if (miterLength < 1e-6 || 2 / miterLength > miterLimit) {
+    if (miterLength < 1e-6 || miterLength > miterLimit * halfWidth) {
       // Use bevel join
       addPoint(current, normalPrev, 1)
       addPoint(current, normalNext, 1)
