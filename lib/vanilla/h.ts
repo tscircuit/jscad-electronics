@@ -17,9 +17,8 @@ export function h(type: any, props: any, ...restChildren: any[]): VNode {
     Infinity,
   ) as any[]
   for (const ch of stack) {
-    if (ch == null || ch === false) continue
-    if (Array.isArray(ch)) flatChildren.push(...ch)
-    else flatChildren.push(ch)
+    if (ch == null || typeof ch === "boolean") continue
+    flatChildren.push(ch)
   }
   return {
     type,

@@ -20,7 +20,7 @@ export function listJscadNamedEdges(model: NamedJscadModel): string[] {
 }
 
 export function listJscadReferenceFeatures(model: NamedJscadModel): string[] {
-  return Object.keys(model.referenceFeatures)
+  return model?.referenceFeatures ? Object.keys(model.referenceFeatures) : []
 }
 
 /** Other consumers can use the same declared names for native solid, face or
@@ -30,7 +30,10 @@ export function readJscadReferenceFeature(
   model: NamedJscadModel,
   name: string,
 ): JscadReferenceFeature {
-  if (!Object.hasOwn(model.referenceFeatures, name))
+  if (
+    !model?.referenceFeatures ||
+    !Object.hasOwn(model.referenceFeatures, name)
+  )
     throw new Error(`JSCAD model does not define named feature "${name}"`)
   return model.referenceFeatures[name]!
 }
@@ -73,11 +76,30 @@ export function readJscadNamedEdge(
     throw new Error(`Named JSCAD edge "${name}" has no measurable path`)
   return {
     points: points.map(([x, y]) => {
+      if (
+        typeof x !== "number" ||
+        typeof y !== "number" ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y)
+      ) {
+        throw new Error(
+          `Named JSCAD edge "${name}" contains non-finite coordinates`,
+        )
+      }
       const point = jscad.maths.vec3.transform(
         jscad.maths.vec3.create(),
-        [x!, y!, 0],
+        [x, y, 0],
         matrix as Parameters<typeof jscad.maths.vec3.transform>[2],
       )
+      if (
+        !Number.isFinite(point[0]) ||
+        !Number.isFinite(point[1]) ||
+        !Number.isFinite(point[2])
+      ) {
+        throw new Error(
+          `Named JSCAD edge "${name}" produced non-finite coordinates`,
+        )
+      }
       return { x: point[0]!, y: point[1]!, z: point[2]! }
     }),
     closed,
