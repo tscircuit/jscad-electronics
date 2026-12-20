@@ -80,7 +80,12 @@ export function joinProfileMeshes(meshes: ProfileMesh[]): ProfileMesh {
   for (const mesh of meshes) {
     for (const index of mesh.indices) {
       const point = mesh.positions.slice(index * 3, index * 3 + 3)
-      const key = point.map((value) => value.toFixed(12)).join(",")
+      const key = point
+        .map((value) => {
+          const rounded = value.toFixed(12)
+          return rounded === "-0.000000000000" ? "0.000000000000" : rounded
+        })
+        .join(",")
       let shared = vertices.get(key)
       if (shared === undefined) {
         shared = positions.length / 3
@@ -99,6 +104,19 @@ export function circularProfile(
   radius: number,
   segments = 96,
 ): ProfilePoint[] {
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(radius) ||
+    radius <= 0
+  ) {
+    throw new Error(
+      "Circular profile requires finite center and positive radius",
+    )
+  }
+  if (!Number.isInteger(segments) || segments < 3) {
+    throw new Error("Circular profile requires an integer segment count >= 3")
+  }
   return Array.from({ length: segments }, (_, index) => {
     const angle = (index * 2 * Math.PI) / segments
     return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)]

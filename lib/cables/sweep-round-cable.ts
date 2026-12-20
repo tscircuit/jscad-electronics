@@ -17,6 +17,15 @@ export function sweepRoundCable({
   color: CableColor
   name: string
 }): CableMesh {
+  if (frames.length < 2) {
+    throw new Error("sweepRoundCable requires at least two cable frames")
+  }
+  if (!Number.isFinite(diameter) || diameter <= 0) {
+    throw new Error("sweepRoundCable requires a positive finite diameter")
+  }
+  if (!Number.isInteger(radialSegments) || radialSegments < 3) {
+    throw new Error("sweepRoundCable requires integer radialSegments >= 3")
+  }
   const positions: number[] = []
   const indices: number[] = []
   for (const frame of frames) {

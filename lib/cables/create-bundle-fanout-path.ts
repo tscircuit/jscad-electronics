@@ -29,12 +29,15 @@ export function createBundleFanoutPath(path: CablePoint[]) {
   const sampledPath = distances.map((distance): CablePoint => {
     while (
       segment < path.length - 2 &&
-      distance > originalDistances[segment + 1]!
+      distance >= originalDistances[segment + 1]!
     )
       segment++
+    const segmentLength =
+      originalDistances[segment + 1]! - originalDistances[segment]!
     const progress =
-      (distance - originalDistances[segment]!) /
-      (originalDistances[segment + 1]! - originalDistances[segment]!)
+      segmentLength > 0
+        ? (distance - originalDistances[segment]!) / segmentLength
+        : 0
     return add(
       path[segment]!,
       scale(subtract(path[segment + 1]!, path[segment]!), progress),

@@ -25,9 +25,19 @@ export function getExpandedStroke(
   if (strokeInput.length < 2) {
     throw new Error("Stroke must have at least two points")
   }
-  const stroke: Point[] = Array.isArray(strokeInput[0])
+  const rawStroke: Point[] = Array.isArray(strokeInput[0])
     ? (strokeInput as any).map(([x, y]: [number, number]) => ({ x, y }))
-    : strokeInput
+    : (strokeInput as Point[])
+  const stroke: Point[] = []
+  for (const point of rawStroke) {
+    const prev = stroke[stroke.length - 1]
+    if (!prev || prev.x !== point.x || prev.y !== point.y) {
+      stroke.push(point)
+    }
+  }
+  if (stroke.length < 2) {
+    throw new Error("Stroke must have at least two distinct points")
+  }
 
   const halfWidth = width / 2
   const leftSide: Point[] = []
@@ -71,9 +81,11 @@ export function getExpandedStroke(
     const miterY = normalPrev.y + normalNext.y
     const miterLength = Math.sqrt(miterX * miterX + miterY * miterY)
 
-    // Check if miter is too long (sharp corner)
+    // Check if miter is too long (sharp corner).
+    // Since normalPrev and normalNext are unit vectors, miterLength = 2*cos(theta/2),
+    // so the miter-to-halfWidth ratio is 2 / miterLength.
     const miterLimit = 2 // Adjust this value to control when to bevel
-    if (miterLength / 2 > miterLimit * halfWidth) {
+    if (miterLength < 1e-6 || 2 / miterLength > miterLimit) {
       // Use bevel join
       addPoint(current, normalPrev, 1)
       addPoint(current, normalNext, 1)
