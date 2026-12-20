@@ -9,9 +9,13 @@ export function clipMeshToZRange(
   lower: number,
   upper: number,
 ): Mesh {
+  if (!Number.isFinite(lower) || !Number.isFinite(upper) || upper <= lower) {
+    return { positions: [], indices: [] }
+  }
   const originals: Point[] = []
   const tolerance = 32 * Number.EPSILON * (upper - lower)
-  for (let index = 0; index < mesh.positions.length / 3; index++)
+  const vertexCount = Math.floor(mesh.positions.length / 3)
+  for (let index = 0; index < vertexCount; index++)
     originals.push({
       key: `v${index}`,
       coordinates: [
@@ -76,10 +80,12 @@ export function clipMeshToZRange(
     }
     return index
   }
-  for (let index = 0; index < mesh.indices.length; index += 3) {
-    const triangle = mesh.indices
-      .slice(index, index + 3)
-      .map((i) => originals[i]!)
+  for (let index = 0; index + 2 < mesh.indices.length; index += 3) {
+    const a = originals[mesh.indices[index]!]
+    const b = originals[mesh.indices[index + 1]!]
+    const c = originals[mesh.indices[index + 2]!]
+    if (!a || !b || !c) continue
+    const triangle = [a, b, c]
     const polygon = clip(clip(triangle, lower, true), upper, false)
     for (let corner = 1; corner + 1 < polygon.length; corner++) {
       const points = [polygon[0]!, polygon[corner]!, polygon[corner + 1]!]

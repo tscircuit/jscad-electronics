@@ -8,6 +8,9 @@ import {
 } from "three"
 
 export function convertCSGToThreeGeom(csg: any): BufferGeometry {
+  if (!csg || typeof csg !== "object") {
+    return new BufferGeometry()
+  }
   if (csg.polygons) {
     // 3D shape
     const vertices = []
@@ -16,8 +19,11 @@ export function convertCSGToThreeGeom(csg: any): BufferGeometry {
     let idx = 0
 
     for (const polygon of csg.polygons) {
+      if (!Array.isArray(polygon?.vertices) || polygon.vertices.length < 3) {
+        continue
+      }
+      const first = idx
       for (const vertex of polygon.vertices) {
-        vertex.index = idx
         vertices.push(vertex[0], vertex[1], vertex[2])
         // Add color for each vertex
         if (csg.color && csg.color.length >= 3) {
@@ -27,10 +33,9 @@ export function convertCSGToThreeGeom(csg: any): BufferGeometry {
         }
         idx++
       }
-      const first = polygon.vertices[0].index
       for (let i = 2; i < polygon.vertices.length; i++) {
-        const second = polygon.vertices[i - 1].index
-        const third = polygon.vertices[i].index
+        const second = first + i - 1
+        const third = first + i
         indices.push(first, second, third)
       }
     }

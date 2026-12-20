@@ -54,12 +54,14 @@ const isVNode = (n: any): n is VNode =>
   n && typeof n === "object" && "type" in n
 
 const degToRad = (v: number | string | undefined): number => {
-  if (typeof v === "number") return v
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0
   if (typeof v === "string") {
-    const m = /^(-?\d+(?:\.\d+)?)\s*deg$/i.exec(v)
+    const trimmed = v.trim()
+    const m = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*deg$/i.exec(trimmed)
     if (m) return (parseFloat(m[1]!) * Math.PI) / 180
-    const n = Number(v)
-    if (!Number.isNaN(n)) return n
+    if (trimmed.length === 0) return 0
+    const n = Number(trimmed)
+    if (Number.isFinite(n)) return n
   }
   return 0
 }
@@ -217,7 +219,7 @@ function renderNode(
         rot[2],
         transforms.rotateY(rot[1], transforms.rotateX(rot[0], geom)),
       ),
-      color,
+      color: color ?? colorCtx,
     }))
   }
 
@@ -230,7 +232,10 @@ function renderNode(
     let geom: any
     if (type === Union) geom = booleans.union(geoms as any)
     else if (type === Subtract)
-      geom = booleans.subtract(geoms[0] as any, geoms.slice(1) as any)
+      geom =
+        geoms.length === 1
+          ? geoms[0]
+          : booleans.subtract(geoms[0] as any, geoms.slice(1) as any)
     else geom = hulls.hull(geoms as any)
     return [
       {

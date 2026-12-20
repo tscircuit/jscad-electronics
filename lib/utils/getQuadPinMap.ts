@@ -19,7 +19,11 @@ export const getQuadPinMap = ({
   startingpin?: PinOrderSpecifier[]
 }): number[] => {
   const pin_map: number[] = []
-  const pins_per_side = num_pins / 4
+  if (!Number.isFinite(num_pins) || num_pins <= 0) {
+    return [-1]
+  }
+  const totalPins = Math.floor(num_pins)
+  const pins_per_side = Math.floor(totalPins / 4)
   let current_position_ccw_normal = 1
 
   /** Starting Flag Pins */
@@ -62,20 +66,25 @@ export const getQuadPinMap = ({
 
   pin_map.push(-1) // the first index is meaningless
 
+  current_position_ccw_normal =
+    ((((Math.floor(current_position_ccw_normal) - 1) % totalPins) + totalPins) %
+      totalPins) +
+    1
+
   // Each iteration we move the current position to the next pin, if we're
   // going CCW this means incrementing, if we're going CW this means
   // decrementing
-  for (let i = 0; i < num_pins; i++) {
+  for (let i = 0; i < totalPins; i++) {
     pin_map[current_position_ccw_normal] = i + 1
     if (ccw || !cw) {
       current_position_ccw_normal++
-      if (current_position_ccw_normal > num_pins) {
+      if (current_position_ccw_normal > totalPins) {
         current_position_ccw_normal = 1
       }
     } else {
       current_position_ccw_normal--
       if (current_position_ccw_normal < 1) {
-        current_position_ccw_normal = num_pins
+        current_position_ccw_normal = totalPins
       }
     }
   }
